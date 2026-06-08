@@ -15,9 +15,14 @@
         </div>
         <div class="auth-box">
           <div id="userInfo" class="user-info">로그인이 필요합니다</div>
-          <button id="loginBtn" class="primary-btn">Google 로그인</button>
-          <button id="logoutBtn" class="ghost-btn hidden">로그아웃</button>
-          <button id="deleteAccountBtn" class="danger-btn hidden">탈퇴</button>
+          <div id="authButtons" class="auth-actions">
+            <button id="openLoginBtn" class="primary-btn" type="button">로그인</button>
+            <button id="openSignupBtn" class="ghost-btn" type="button">회원가입</button>
+          </div>
+          <div id="accountActions" class="account-actions hidden">
+            <button id="logoutBtn" class="ghost-btn" type="button">로그아웃</button>
+            <button id="deleteAccountBtn" class="danger-btn" type="button">탈퇴</button>
+          </div>
         </div>
       </header>
 
@@ -100,6 +105,19 @@
         </section>
       </main>
     </div>
+
+    <dialog id="authDialog" class="auth-dialog">
+      <form id="authForm" class="auth-dialog-card">
+        <button id="authCloseBtn" class="close-btn" type="button" aria-label="닫기">×</button>
+        <p class="eyebrow">Account</p>
+        <h2 id="authDialogTitle">로그인</h2>
+        <label for="emailInput">이메일</label>
+        <input id="emailInput" type="email" autocomplete="email" placeholder="email@example.com" required />
+        <label for="passwordInput">비밀번호</label>
+        <input id="passwordInput" type="password" autocomplete="current-password" placeholder="6자 이상" required />
+        <button id="authSubmitBtn" class="primary-btn" type="submit">로그인</button>
+      </form>
+    </dialog>
 
     <dialog id="emotionDialog" class="emotion-dialog">
       <form method="dialog" class="dialog-card">

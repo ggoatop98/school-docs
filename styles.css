@@ -79,6 +79,14 @@ h1 {
   font-size: 14px;
 }
 
+.auth-actions,
+.account-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .primary-btn,
 .ghost-btn,
 .danger-btn {
@@ -438,6 +446,48 @@ h1 {
   line-height: 1.55;
 }
 
+.auth-dialog {
+  width: min(420px, calc(100% - 24px));
+  border: 0;
+  border-radius: 10px;
+  padding: 0;
+  box-shadow: var(--shadow);
+}
+
+.auth-dialog::backdrop {
+  background: rgba(17, 24, 39, 0.48);
+}
+
+.auth-dialog-card {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  padding: 26px;
+}
+
+.auth-dialog-card h2 {
+  margin-bottom: 8px;
+  font-size: 28px;
+}
+
+.auth-dialog-card label {
+  color: #475467;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.auth-dialog-card input {
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  padding: 0 12px;
+}
+
+.auth-dialog-card .primary-btn {
+  margin-top: 8px;
+}
+
 .emotion-dialog {
   width: min(640px, calc(100% - 24px));
   border: 0;
@@ -541,6 +591,17 @@ textarea {
   .section-title {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .auth-box,
+  .auth-actions,
+  .account-actions {
+    width: 100%;
+  }
+
+  .auth-actions,
+  .account-actions {
+    justify-content: flex-start;
   }
 
   .tab-nav {

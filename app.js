@@ -1,10 +1,10 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import {
-  GoogleAuthProvider,
+  createUserWithEmailAndPassword,
   deleteUser,
   getAuth,
   onAuthStateChanged,
-  signInWithPopup,
+  signInWithEmailAndPassword,
   signOut
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import {
@@ -32,7 +32,6 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-const provider = new GoogleAuthProvider();
 
 const emotions = [
   { id: "furious", quadrant: "red", ko: "격노한", en: "Furious", definition: "화가 매우 커져서 참기 어려운 상태입니다.", meaning: "내가 중요하게 여기는 선이나 약속이 크게 침해되었다는 신호일 수 있습니다.", situation: "부당한 대우를 받았거나, 누군가 반복해서 나를 무시했다고 느낄 때 생길 수 있습니다." },
@@ -150,10 +149,21 @@ const quadrantMeta = {
 const selected = new Map();
 let activeEmotion = null;
 let currentUser = null;
+let authMode = "login";
 
-const loginBtn = document.querySelector("#loginBtn");
+const authForm = document.querySelector("#authForm");
+const emailInput = document.querySelector("#emailInput");
+const passwordInput = document.querySelector("#passwordInput");
+const authDialog = document.querySelector("#authDialog");
+const authDialogTitle = document.querySelector("#authDialogTitle");
+const authSubmitBtn = document.querySelector("#authSubmitBtn");
+const authCloseBtn = document.querySelector("#authCloseBtn");
+const openLoginBtn = document.querySelector("#openLoginBtn");
+const openSignupBtn = document.querySelector("#openSignupBtn");
 const logoutBtn = document.querySelector("#logoutBtn");
 const deleteAccountBtn = document.querySelector("#deleteAccountBtn");
+const authButtons = document.querySelector("#authButtons");
+const accountActions = document.querySelector("#accountActions");
 const userInfo = document.querySelector("#userInfo");
 const moodTabBtn = document.querySelector("#moodTabBtn");
 const journalTabBtn = document.querySelector("#journalTabBtn");
@@ -358,7 +368,7 @@ async function loadHistoryForSelectedDate() {
 
 async function saveSelectedEmotions() {
   if (!currentUser) {
-    alert("먼저 Google 로그인을 해주세요.");
+    alert("먼저 이메일로 로그인해주세요.");
     return;
   }
 
@@ -416,15 +426,88 @@ async function deleteAccountAndData() {
   }
 }
 
-loginBtn.addEventListener("click", async () => {
+function getAuthInputs() {
+  return {
+    email: emailInput.value.trim(),
+    password: passwordInput.value
+  };
+}
+
+function openAuthDialog(mode) {
+  authMode = mode;
+  authDialogTitle.textContent = mode === "signup" ? "회원가입" : "로그인";
+  authSubmitBtn.textContent = mode === "signup" ? "회원가입" : "로그인";
+  emailInput.value = "";
+  passwordInput.value = "";
+  authDialog.showModal();
+  emailInput.focus();
+}
+
+function getAuthErrorMessage(error) {
+  const messages = {
+    "auth/email-already-in-use": "이미 가입된 이메일입니다. 로그인 버튼을 눌러주세요.",
+    "auth/invalid-email": "이메일 주소 모양이 올바르지 않습니다.",
+    "auth/missing-password": "비밀번호를 입력해주세요.",
+    "auth/weak-password": "비밀번호는 6자 이상으로 만들어주세요.",
+    "auth/invalid-credential": "이메일 또는 비밀번호가 맞지 않습니다.",
+    "auth/user-not-found": "가입되지 않은 이메일입니다. 회원가입을 먼저 해주세요.",
+    "auth/wrong-password": "비밀번호가 맞지 않습니다.",
+    "auth/operation-not-allowed": "Firebase Authentication에서 Email/Password 로그인을 켜주세요.",
+    "auth/requires-recent-login": "회원탈퇴는 보안을 위해 다시 로그인한 뒤 시도해야 합니다."
+  };
+
+  return messages[error.code] ?? `처리 중 오류가 발생했습니다.\n\n오류 코드: ${error.code ?? "알 수 없음"}`;
+}
+
+async function signUpWithEmail() {
+  const { email, password } = getAuthInputs();
+
+  if (!email || !password) {
+    alert("이메일과 비밀번호를 모두 입력해주세요.");
+    return;
+  }
+
   try {
-    await signInWithPopup(auth, provider);
+    await createUserWithEmailAndPassword(auth, email, password);
+    passwordInput.value = "";
+    authDialog.close();
+    alert("회원가입이 완료되었습니다.");
   } catch (error) {
     console.error(error);
-    alert("Google 로그인에 실패했습니다. Firebase Authentication에서 Google 로그인이 켜져 있는지 확인해주세요.");
+    alert(getAuthErrorMessage(error));
   }
-});
+}
 
+async function logInWithEmail() {
+  const { email, password } = getAuthInputs();
+
+  if (!email || !password) {
+    alert("이메일과 비밀번호를 모두 입력해주세요.");
+    return;
+  }
+
+  try {
+    await signInWithEmailAndPassword(auth, email, password);
+    passwordInput.value = "";
+    authDialog.close();
+  } catch (error) {
+    console.error(error);
+    alert(getAuthErrorMessage(error));
+  }
+}
+
+authForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (authMode === "signup") {
+    signUpWithEmail();
+    return;
+  }
+
+  logInWithEmail();
+});
+openLoginBtn.addEventListener("click", () => openAuthDialog("login"));
+openSignupBtn.addEventListener("click", () => openAuthDialog("signup"));
+authCloseBtn.addEventListener("click", () => authDialog.close());
 logoutBtn.addEventListener("click", () => signOut(auth));
 deleteAccountBtn.addEventListener("click", deleteAccountAndData);
 saveBtn.addEventListener("click", saveSelectedEmotions);
@@ -453,10 +536,9 @@ onAuthStateChanged(auth, (user) => {
   currentUser = user;
   const isLoggedIn = Boolean(user);
 
-  userInfo.textContent = isLoggedIn ? `${user.displayName ?? "사용자"}님 로그인 중` : "로그인이 필요합니다";
-  loginBtn.classList.toggle("hidden", isLoggedIn);
-  logoutBtn.classList.toggle("hidden", !isLoggedIn);
-  deleteAccountBtn.classList.toggle("hidden", !isLoggedIn);
+  userInfo.textContent = isLoggedIn ? `${user.email}님 로그인 중` : "로그인이 필요합니다";
+  authButtons.classList.toggle("hidden", isLoggedIn);
+  accountActions.classList.toggle("hidden", !isLoggedIn);
 
   updateSelectedUi();
   loadHistoryForSelectedDate();
