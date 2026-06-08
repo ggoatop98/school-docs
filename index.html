@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>오늘의 감정일기</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Mood Meter Emotion Journal</p>
+          <h1>오늘의 감정일기</h1>
+        </div>
+        <div class="auth-box">
+          <div id="userInfo" class="user-info">로그인이 필요합니다</div>
+          <button id="loginBtn" class="primary-btn">Google 로그인</button>
+          <button id="logoutBtn" class="ghost-btn hidden">로그아웃</button>
+          <button id="deleteAccountBtn" class="danger-btn hidden">탈퇴</button>
+        </div>
+      </header>
+
+      <main>
+        <section class="intro-band">
+          <div>
+            <h2>지금 느끼는 감정을 골라보세요</h2>
+            <p>
+              무드미터의 100가지 감정을 4가지 색깔 영역으로 나누었습니다. 감정 카드를 누르면 뜻과 예시를 보고, 그 감정을 느낀 이유를 적을 수 있습니다.
+            </p>
+          </div>
+          <div class="save-panel">
+            <strong>선택한 감정</strong>
+            <span id="selectedCount">0개</span>
+            <button id="saveBtn" class="primary-btn" disabled>선택한 감정 저장</button>
+          </div>
+        </section>
+
+        <section class="meter-layout" aria-label="무드미터 4분면">
+          <div class="axis-label top-axis">에너지 높음</div>
+          <div class="axis-label left-axis">불편함</div>
+          <div class="axis-label right-axis">편안함</div>
+          <div class="axis-label bottom-axis">에너지 낮음</div>
+
+          <section class="quadrant quadrant-red" aria-labelledby="redTitle">
+            <div class="quadrant-head">
+              <h2 id="redTitle">Red 빨강</h2>
+              <p>에너지 높음 + 불편함</p>
+            </div>
+            <div id="redGrid" class="emotion-grid"></div>
+          </section>
+
+          <section class="quadrant quadrant-yellow" aria-labelledby="yellowTitle">
+            <div class="quadrant-head">
+              <h2 id="yellowTitle">Yellow 노랑</h2>
+              <p>에너지 높음 + 편안함</p>
+            </div>
+            <div id="yellowGrid" class="emotion-grid"></div>
+          </section>
+
+          <section class="quadrant quadrant-blue" aria-labelledby="blueTitle">
+            <div class="quadrant-head">
+              <h2 id="blueTitle">Blue 파랑</h2>
+              <p>에너지 낮음 + 불편함</p>
+            </div>
+            <div id="blueGrid" class="emotion-grid"></div>
+          </section>
+
+          <section class="quadrant quadrant-green" aria-labelledby="greenTitle">
+            <div class="quadrant-head">
+              <h2 id="greenTitle">Green 초록</h2>
+              <p>에너지 낮음 + 편안함</p>
+            </div>
+            <div id="greenGrid" class="emotion-grid"></div>
+          </section>
+        </section>
+
+        <section class="journal-section">
+          <div class="section-title">
+            <h2>오늘 저장한 감정</h2>
+            <p id="historyStatus">로그인하면 오늘의 기록을 볼 수 있습니다.</p>
+          </div>
+          <div id="historyList" class="history-list"></div>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="emotionDialog" class="emotion-dialog">
+      <form method="dialog" class="dialog-card">
+        <button class="close-btn" value="close" aria-label="닫기">×</button>
+        <div id="dialogBadge" class="dialog-badge"></div>
+        <h2 id="dialogTitle"></h2>
+        <p id="dialogEnglish" class="dialog-english"></p>
+        <div class="dialog-copy">
+          <h3>정의</h3>
+          <p id="dialogDefinition"></p>
+          <h3>의미</h3>
+          <p id="dialogMeaning"></p>
+          <h3>이런 상황에서 느낄 수 있어요</h3>
+          <p id="dialogSituation"></p>
+        </div>
+        <label class="reason-label" for="reasonInput">이 감정을 느낀 이유</label>
+        <textarea id="reasonInput" rows="5" placeholder="예: 친구와 이야기하다가 마음이 놓여서 안도감을 느꼈어요."></textarea>
+        <div class="dialog-actions">
+          <button id="removeSelectionBtn" class="ghost-btn" value="remove" type="button">선택 해제</button>
+          <button id="addSelectionBtn" class="primary-btn" value="save" type="button">감정 선택하기</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
