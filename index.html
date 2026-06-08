@@ -22,65 +22,81 @@
       </header>
 
       <main>
-        <section class="intro-band">
-          <div>
-            <h2>지금 느끼는 감정을 골라보세요</h2>
-            <p>
-              무드미터의 100가지 감정을 4가지 색깔 영역으로 나누었습니다. 감정 카드를 누르면 뜻과 예시를 보고, 그 감정을 느낀 이유를 적을 수 있습니다.
-            </p>
-          </div>
-          <div class="save-panel">
-            <strong>선택한 감정</strong>
-            <span id="selectedCount">0개</span>
-            <button id="saveBtn" class="primary-btn" disabled>선택한 감정 저장</button>
-          </div>
+        <nav class="tab-nav" aria-label="화면 선택">
+          <button id="moodTabBtn" class="tab-btn active" type="button" aria-controls="moodView">감정 선택</button>
+          <button id="journalTabBtn" class="tab-btn" type="button" aria-controls="journalView">저장한 감정</button>
+        </nav>
+
+        <section id="moodView" class="tab-view active">
+          <section class="intro-band">
+            <div>
+              <h2>지금 느끼는 감정을 골라보세요</h2>
+              <p>
+                무드미터의 100가지 감정을 4가지 색깔 영역으로 나누었습니다. 감정 카드를 누르면 뜻과 예시를 보고, 그 감정을 느낀 이유를 적을 수 있습니다.
+              </p>
+            </div>
+            <div class="save-panel">
+              <strong>선택한 감정</strong>
+              <span id="selectedCount">0개</span>
+              <button id="saveBtn" class="primary-btn" disabled>선택한 감정 저장</button>
+              <span id="saveStatus" class="save-status"></span>
+            </div>
+          </section>
+
+          <section class="meter-layout" aria-label="무드미터 4분면">
+            <div class="axis-label top-axis">에너지 높음</div>
+            <div class="axis-label left-axis">불편함</div>
+            <div class="axis-label right-axis">편안함</div>
+            <div class="axis-label bottom-axis">에너지 낮음</div>
+
+            <section class="quadrant quadrant-red" aria-labelledby="redTitle">
+              <div class="quadrant-head">
+                <h2 id="redTitle">Red 빨강</h2>
+                <p>에너지 높음 + 불편함</p>
+              </div>
+              <div id="redGrid" class="emotion-grid"></div>
+            </section>
+
+            <section class="quadrant quadrant-yellow" aria-labelledby="yellowTitle">
+              <div class="quadrant-head">
+                <h2 id="yellowTitle">Yellow 노랑</h2>
+                <p>에너지 높음 + 편안함</p>
+              </div>
+              <div id="yellowGrid" class="emotion-grid"></div>
+            </section>
+
+            <section class="quadrant quadrant-blue" aria-labelledby="blueTitle">
+              <div class="quadrant-head">
+                <h2 id="blueTitle">Blue 파랑</h2>
+                <p>에너지 낮음 + 불편함</p>
+              </div>
+              <div id="blueGrid" class="emotion-grid"></div>
+            </section>
+
+            <section class="quadrant quadrant-green" aria-labelledby="greenTitle">
+              <div class="quadrant-head">
+                <h2 id="greenTitle">Green 초록</h2>
+                <p>에너지 낮음 + 편안함</p>
+              </div>
+              <div id="greenGrid" class="emotion-grid"></div>
+            </section>
+          </section>
         </section>
 
-        <section class="meter-layout" aria-label="무드미터 4분면">
-          <div class="axis-label top-axis">에너지 높음</div>
-          <div class="axis-label left-axis">불편함</div>
-          <div class="axis-label right-axis">편안함</div>
-          <div class="axis-label bottom-axis">에너지 낮음</div>
-
-          <section class="quadrant quadrant-red" aria-labelledby="redTitle">
-            <div class="quadrant-head">
-              <h2 id="redTitle">Red 빨강</h2>
-              <p>에너지 높음 + 불편함</p>
+        <section id="journalView" class="tab-view">
+          <section class="journal-section">
+            <div class="section-title">
+              <div>
+                <h2>저장한 감정</h2>
+                <p id="historyStatus">로그인하면 날짜별 기록을 볼 수 있습니다.</p>
+              </div>
+              <label class="date-filter" for="historyDateInput">
+                날짜 선택
+                <input id="historyDateInput" type="date" />
+              </label>
             </div>
-            <div id="redGrid" class="emotion-grid"></div>
+            <div id="historyList" class="history-list"></div>
           </section>
-
-          <section class="quadrant quadrant-yellow" aria-labelledby="yellowTitle">
-            <div class="quadrant-head">
-              <h2 id="yellowTitle">Yellow 노랑</h2>
-              <p>에너지 높음 + 편안함</p>
-            </div>
-            <div id="yellowGrid" class="emotion-grid"></div>
-          </section>
-
-          <section class="quadrant quadrant-blue" aria-labelledby="blueTitle">
-            <div class="quadrant-head">
-              <h2 id="blueTitle">Blue 파랑</h2>
-              <p>에너지 낮음 + 불편함</p>
-            </div>
-            <div id="blueGrid" class="emotion-grid"></div>
-          </section>
-
-          <section class="quadrant quadrant-green" aria-labelledby="greenTitle">
-            <div class="quadrant-head">
-              <h2 id="greenTitle">Green 초록</h2>
-              <p>에너지 낮음 + 편안함</p>
-            </div>
-            <div id="greenGrid" class="emotion-grid"></div>
-          </section>
-        </section>
-
-        <section class="journal-section">
-          <div class="section-title">
-            <h2>오늘 저장한 감정</h2>
-            <p id="historyStatus">로그인하면 오늘의 기록을 볼 수 있습니다.</p>
-          </div>
-          <div id="historyList" class="history-list"></div>
         </section>
       </main>
     </div>

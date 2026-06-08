@@ -141,10 +141,10 @@ const emotions = [
 ];
 
 const quadrantMeta = {
-  red: { gridId: "redGrid", label: "빨강: 에너지 높음 + 불편함", color: "#db3a34" },
-  yellow: { gridId: "yellowGrid", label: "노랑: 에너지 높음 + 편안함", color: "#d99b15" },
-  blue: { gridId: "blueGrid", label: "파랑: 에너지 낮음 + 불편함", color: "#2f6fb0" },
-  green: { gridId: "greenGrid", label: "초록: 에너지 낮음 + 편안함", color: "#2f855a" }
+  red: { gridId: "redGrid", label: "빨강: 에너지 높음 + 불편함", color: "#c81e1e" },
+  yellow: { gridId: "yellowGrid", label: "노랑: 에너지 높음 + 편안함", color: "#eab308" },
+  blue: { gridId: "blueGrid", label: "파랑: 에너지 낮음 + 불편함", color: "#1d4ed8" },
+  green: { gridId: "greenGrid", label: "초록: 에너지 낮음 + 편안함", color: "#15803d" }
 };
 
 const selected = new Map();
@@ -155,10 +155,16 @@ const loginBtn = document.querySelector("#loginBtn");
 const logoutBtn = document.querySelector("#logoutBtn");
 const deleteAccountBtn = document.querySelector("#deleteAccountBtn");
 const userInfo = document.querySelector("#userInfo");
+const moodTabBtn = document.querySelector("#moodTabBtn");
+const journalTabBtn = document.querySelector("#journalTabBtn");
+const moodView = document.querySelector("#moodView");
+const journalView = document.querySelector("#journalView");
 const selectedCount = document.querySelector("#selectedCount");
 const saveBtn = document.querySelector("#saveBtn");
+const saveStatus = document.querySelector("#saveStatus");
 const historyList = document.querySelector("#historyList");
 const historyStatus = document.querySelector("#historyStatus");
+const historyDateInput = document.querySelector("#historyDateInput");
 const dialog = document.querySelector("#emotionDialog");
 const dialogBadge = document.querySelector("#dialogBadge");
 const dialogTitle = document.querySelector("#dialogTitle");
@@ -212,21 +218,33 @@ function updateSelectedUi() {
   });
 }
 
-function getTodayKey() {
-  const now = new Date();
-  const yyyy = now.getFullYear();
-  const mm = String(now.getMonth() + 1).padStart(2, "0");
-  const dd = String(now.getDate()).padStart(2, "0");
+function getDateKey(date = new Date()) {
+  const yyyy = date.getFullYear();
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const dd = String(date.getDate()).padStart(2, "0");
   return `${yyyy}-${mm}-${dd}`;
 }
 
-function getStartOfToday() {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+function showView(viewName) {
+  const isJournal = viewName === "journal";
+
+  moodTabBtn.classList.toggle("active", !isJournal);
+  journalTabBtn.classList.toggle("active", isJournal);
+  moodView.classList.toggle("active", !isJournal);
+  journalView.classList.toggle("active", isJournal);
+
+  if (isJournal) {
+    loadHistoryForSelectedDate();
+  }
 }
 
 function showToast(message) {
-  historyStatus.textContent = message;
+  saveStatus.textContent = message;
+  window.setTimeout(() => {
+    if (saveStatus.textContent === message) {
+      saveStatus.textContent = "";
+    }
+  }, 3500);
 }
 
 function createHistoryEmotion(emotion) {
@@ -243,55 +261,98 @@ function createHistoryEmotion(emotion) {
   return wrapper;
 }
 
-async function loadTodayHistory() {
+function getEntryTime(entry) {
+  return entry.createdAt?.toDate?.() ?? new Date(0);
+}
+
+async function getEntriesForDate(dateKey) {
+  try {
+    const entriesQuery = query(
+      collection(db, "emotionEntries"),
+      where("uid", "==", currentUser.uid),
+      where("dateKey", "==", dateKey),
+      limit(100)
+    );
+    const snapshot = await getDocs(entriesQuery);
+    return snapshot.docs.map((docSnap) => ({ ...docSnap.data(), ref: docSnap.ref }));
+  } catch (error) {
+    console.warn("날짜별 빠른 검색이 실패해서 기본 검색으로 다시 시도합니다.", error);
+    const fallbackQuery = query(collection(db, "emotionEntries"), where("uid", "==", currentUser.uid), limit(500));
+    const snapshot = await getDocs(fallbackQuery);
+    return snapshot.docs
+      .map((docSnap) => ({ ...docSnap.data(), ref: docSnap.ref }))
+      .filter((entry) => entry.dateKey === dateKey);
+  }
+}
+
+async function deleteHistoryEntry(entry) {
+  if (!entry.ref) return;
+
+  const emotionNames = entry.emotions.map((emotion) => emotion.ko).join(", ");
+  const confirmed = confirm(`이 감정 기록을 삭제할까요?\n\n${emotionNames}`);
+  if (!confirmed) return;
+
+  try {
+    await deleteDoc(entry.ref);
+    await loadHistoryForSelectedDate();
+  } catch (error) {
+    console.error(error);
+    alert("기록을 삭제하지 못했습니다. 잠시 후 다시 시도해주세요.");
+  }
+}
+
+async function loadHistoryForSelectedDate() {
   historyList.innerHTML = "";
+  const selectedDateKey = historyDateInput.value || getDateKey();
 
   if (!currentUser) {
-    historyStatus.textContent = "로그인하면 오늘의 기록을 볼 수 있습니다.";
+    historyStatus.textContent = "로그인하면 날짜별 기록을 볼 수 있습니다.";
     return;
   }
 
-  historyStatus.textContent = "오늘의 기록을 불러오는 중입니다.";
+  historyStatus.textContent = `${selectedDateKey} 기록을 불러오는 중입니다.`;
 
   try {
-    const start = getStartOfToday();
-    const entriesQuery = query(collection(db, "emotionEntries"), where("uid", "==", currentUser.uid), limit(100));
-    const snapshot = await getDocs(entriesQuery);
-    const entries = snapshot.docs
-      .map((docSnap) => docSnap.data())
-      .filter((entry) => {
-        const createdAt = entry.createdAt?.toDate?.();
-        return createdAt && createdAt >= start;
-      })
-      .sort((a, b) => b.createdAt.toDate() - a.createdAt.toDate())
-      .slice(0, 30);
+    const entries = (await getEntriesForDate(selectedDateKey))
+      .sort((a, b) => getEntryTime(b) - getEntryTime(a))
+      .slice(0, 100);
 
     if (entries.length === 0) {
-      historyStatus.textContent = "아직 오늘 저장한 감정이 없습니다.";
+      historyStatus.textContent = `${selectedDateKey}에 저장한 감정이 없습니다.`;
       return;
     }
 
-    historyStatus.textContent = `오늘 ${entries.length}번 저장했습니다.`;
+    historyStatus.textContent = `${selectedDateKey}에 ${entries.length}번 저장했습니다.`;
 
     entries.forEach((entry) => {
-      const createdAt = entry.createdAt?.toDate?.() ?? new Date();
+      const createdAt = getEntryTime(entry);
       const card = document.createElement("article");
       card.className = "history-card";
+
+      const cardHead = document.createElement("div");
+      cardHead.className = "history-card-head";
 
       const time = document.createElement("div");
       time.className = "history-time";
       time.textContent = createdAt.toLocaleString("ko-KR");
 
+      const deleteBtn = document.createElement("button");
+      deleteBtn.type = "button";
+      deleteBtn.className = "history-delete-btn";
+      deleteBtn.textContent = "삭제";
+      deleteBtn.addEventListener("click", () => deleteHistoryEntry(entry));
+
       const emotionList = document.createElement("div");
       emotionList.className = "history-emotions";
       entry.emotions.forEach((emotion) => emotionList.append(createHistoryEmotion(emotion)));
 
-      card.append(time, emotionList);
+      cardHead.append(time, deleteBtn);
+      card.append(cardHead, emotionList);
       historyList.append(card);
     });
   } catch (error) {
     console.error(error);
-    historyStatus.textContent = "기록을 불러오지 못했습니다. Firestore 규칙과 색인을 확인해주세요.";
+    historyStatus.textContent = "기록을 불러오지 못했습니다. Firestore 규칙이나 색인을 확인해주세요.";
   }
 }
 
@@ -321,13 +382,12 @@ async function saveSelectedEmotions() {
     await addDoc(collection(db, "emotionEntries"), {
       uid: currentUser.uid,
       userEmail: currentUser.email,
-      dateKey: getTodayKey(),
+      dateKey: getDateKey(),
       emotions: payload,
       createdAt: serverTimestamp()
     });
     selected.clear();
     updateSelectedUi();
-    await loadTodayHistory();
     showToast("감정일기를 저장했습니다.");
   } catch (error) {
     console.error(error);
@@ -368,6 +428,9 @@ loginBtn.addEventListener("click", async () => {
 logoutBtn.addEventListener("click", () => signOut(auth));
 deleteAccountBtn.addEventListener("click", deleteAccountAndData);
 saveBtn.addEventListener("click", saveSelectedEmotions);
+moodTabBtn.addEventListener("click", () => showView("mood"));
+journalTabBtn.addEventListener("click", () => showView("journal"));
+historyDateInput.addEventListener("change", loadHistoryForSelectedDate);
 
 addSelectionBtn.addEventListener("click", () => {
   if (!activeEmotion) return;
@@ -396,7 +459,8 @@ onAuthStateChanged(auth, (user) => {
   deleteAccountBtn.classList.toggle("hidden", !isLoggedIn);
 
   updateSelectedUi();
-  loadTodayHistory();
+  loadHistoryForSelectedDate();
 });
 
+historyDateInput.value = getDateKey();
 renderEmotionCards();
